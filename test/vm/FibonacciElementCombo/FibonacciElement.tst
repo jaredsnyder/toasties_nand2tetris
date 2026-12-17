@@ -9,6 +9,10 @@
 
 compare-to FibonacciElement.cmp,
 
+set RAM[0] 261,
+set RAM[1] 261,
+set RAM[2] 256,
+
 repeat 6000 {
 	ticktock;
 }
