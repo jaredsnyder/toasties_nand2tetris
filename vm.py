@@ -280,13 +280,45 @@ def sub():
     return binary_operator(["D=M-D"])
 
 
+EQ_INVOCATION_COUNT = 0
+
+
 def eq():
     """
     idea: subtract and not,
     that was if you get a zero, they are equal
     not to turn 0 into 1 (true, probably?)
     """
-    return sub() + not_operator()
+
+    global EQ_INVOCATION_COUNT
+    output = sub() + [
+        f"@IS_EQUAL_TO_{EQ_INVOCATION_COUNT}",
+        "D;JEQ",
+        f"@{SP_address}",
+        "M=M-1",
+        "A=M",
+        "M=0",
+        # go back to the SP address
+        f"@{SP_address}",
+        # increment so stack pointer is pointed at "blank" spot
+        "M=M+1",
+        f"@EQEND_{EQ_INVOCATION_COUNT}",
+        "0;JMP",
+        f"(IS_EQUAL_TO_{EQ_INVOCATION_COUNT})",
+        f"@{SP_address}",
+        "M=M-1",
+        "A=M",
+        "M=-1",
+        # go back to the SP address
+        f"@{SP_address}",
+        # increment so stack pointer is pointed at "blank" spot
+        "M=M+1",
+        f"(EQEND_{EQ_INVOCATION_COUNT})",
+    ]
+
+    EQ_INVOCATION_COUNT += 1
+
+    return output
 
 
 LT_INVOCATION_COUNT = 0
@@ -320,6 +352,10 @@ def lt():
         "M=M-1",
         "A=M",
         "M=0",
+        # go back to the SP address
+        f"@{SP_address}",
+        # increment so stack pointer is pointed at "blank" spot
+        "M=M+1",
         f"@LTEND_{LT_INVOCATION_COUNT}",
         "0;JMP",
         f"(IS_LESS_THAN_{LT_INVOCATION_COUNT})",
@@ -327,6 +363,10 @@ def lt():
         "M=M-1",
         "A=M",
         "M=-1",
+        # go back to the SP address
+        f"@{SP_address}",
+        # increment so stack pointer is pointed at "blank" spot
+        "M=M+1",
         f"(LTEND_{LT_INVOCATION_COUNT})",
     ]
 
@@ -355,6 +395,10 @@ def gt():
         "M=M-1",
         "A=M",
         "M=0",
+        # go back to the SP address
+        f"@{SP_address}",
+        # increment so stack pointer is pointed at "blank" spot
+        "M=M+1",
         f"@GTEND_{GT_INVOCATION_COUNT}",
         "0;JMP",
         f"(IS_GREATER_THAN_{GT_INVOCATION_COUNT})",
@@ -362,6 +406,10 @@ def gt():
         "M=M-1",
         "A=M",
         "M=-1",
+        # go back to the SP address
+        f"@{SP_address}",
+        # increment so stack pointer is pointed at "blank" spot
+        "M=M+1",
         f"(GTEND_{GT_INVOCATION_COUNT})",
     ]
 
