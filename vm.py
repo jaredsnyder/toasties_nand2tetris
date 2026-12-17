@@ -37,6 +37,7 @@
 from typing import Literal
 import pdb
 import sys
+from pathlib import Path
 
 ## Initialization
 RAM = [0 for _ in range(16384)]
@@ -643,14 +644,41 @@ def write_return():
 
 def main():
     output = []
-    INPUT_FILENAME = sys.argv[1]
-    # "test/vm/FibonacciElementCombo/Sys.vm"
+    INPUT = sys.argv[1]
     OUTPUT_FILENAME = sys.argv[2]
 
-    print(INPUT_FILENAME, OUTPUT_FILENAME)
+    print(INPUT, OUTPUT_FILENAME)
+
+    ## search for .vm files
+    ## make sure the one with the sys.init funciton goes first
+    ## colate them into one array
+
+    if Path(INPUT).is_dir():
+        files = [p for p in Path(INPUT).iterdir() if p.is_file() and p.glob("*.vm")]
+        not_special_files = []
+        for file in files:
+            if file.name[-2:] != "vm":
+                continue
+            print(file)
+            block_of_code = file.read_text()
+            if "function Sys.init" in block_of_code:
+                special_file = file
+            else:
+                not_special_files.append(file)
+        print(not_special_files)
+        lines_of_code = open(special_file).readlines()
+        for file in not_special_files:
+            print(file)
+            lines_of_code += open(file).readlines()
+    else:
+        # it's a file omg
+        print("I just got a file!")
+        lines_of_code = open(INPUT).readlines()
+    with open("combofile.vm", "w") as outfile:
+        outfile.writelines(lines_of_code)
 
     # Pass for user defined symbols
-    for i, line in enumerate(open(INPUT_FILENAME).readlines()):
+    for i, line in enumerate(lines_of_code):
         # iterate through vm code lines
         if is_skipped_line(line):
             continue
