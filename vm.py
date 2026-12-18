@@ -644,6 +644,30 @@ def write_return():
 
 def main():
     output = []
+
+    # Initialize the stack pointer and memory segments in host RAM
+    ram_initialization = [
+        # Stack pointer
+        "@261",
+        "D=A",
+        f"@{SP_address}",
+        "M=D",
+
+        # Local
+        "@261",
+        "D=A",
+        f"@{LCL_address}",
+        "M=D",
+
+        # Arg
+        "@256",
+        "D=A",
+        f"@{ARG_address}",
+        "M=D",
+    ]
+
+    output = output + ram_initialization
+
     INPUT = sys.argv[1]
     OUTPUT_FILENAME = sys.argv[2]
 
