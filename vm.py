@@ -65,6 +65,21 @@ OPERATIONS_LUT = {
     "lt": "binary",
 }
 
+STATIC_MEM_LOOKUP = {}
+
+
+def static_index_lookup(fname, index):
+    static_id = f"{fname}_{index}"
+    # case where the stop has already been claimed
+    if static_id in STATIC_MEM_LOOKUP:
+        return STATIC_MEM_LOOKUP[static_id]
+    # case when it is not claimed
+    else:
+        # get the memory index for this spot
+        index = len(STATIC_MEM_LOOKUP.values())
+        STATIC_MEM_LOOKUP[static_id] = index
+        return index
+
 
 def grab_range_value(segment: SegmentType, index: int):
     match segment:
@@ -652,13 +667,11 @@ def main():
         "D=A",
         f"@{SP_address}",
         "M=D",
-
         # Local
         "@261",
         "D=A",
         f"@{LCL_address}",
         "M=D",
-
         # Arg
         "@256",
         "D=A",
@@ -683,26 +696,26 @@ def main():
         for file in files:
             if file.name[-2:] != "vm":
                 continue
-            print(file)
             block_of_code = file.read_text()
             if "function Sys.init" in block_of_code:
                 special_file = file
             else:
                 not_special_files.append(file)
-        print(not_special_files)
-        lines_of_code = open(special_file).readlines()
+        raw_lines_of_code = open(special_file).readlines()
+        lines_of_code_plus_fname = [("Sys.init", line) for line in raw_lines_of_code]
         for file in not_special_files:
-            print(file)
-            lines_of_code += open(file).readlines()
+            lines_of_code_inner = open(file).readlines()
+            inner_plus = [(file.name[:-3], line) for line in lines_of_code_inner]
+            lines_of_code_plus_fname += inner_plus
     else:
-        # it's a file omg
-        print("I just got a file!")
         lines_of_code = open(INPUT).readlines()
-    with open("combofile.vm", "w") as outfile:
-        outfile.writelines(lines_of_code)
+        lines_of_code_plus_fname = [("whatever", line) for line in lines_of_code]
 
+    # print(lines_of_code_plus_fname)
+    # with open("combofile.vm", "w") as outfile:
+    #     outfile.writelines([str(x) + "\n" for x in lines_of_code_plus_fname])
     # Pass for user defined symbols
-    for i, line in enumerate(lines_of_code):
+    for i, (fname, line) in enumerate(lines_of_code_plus_fname):
         # iterate through vm code lines
         if is_skipped_line(line):
             continue
@@ -725,6 +738,9 @@ def main():
             ):
                 index = int(split_line[2])
                 output += generic_push(split_line[1], index)
+            elif split_line[1] == "static":
+                index = static_index_lookup(fname, index)
+                output += generic_push(split_line[1], index)
         if split_line[0] == "pop":
             if (
                 split_line[1] == "argument"
@@ -735,7 +751,10 @@ def main():
                 or split_line[1] == "temp"
                 or split_line[1] == "pointer"
             ):
-                index = int(split_line[2])
+                if split_line[1] != "static":
+                    index = int(split_line[2])
+                else:
+                    index = static_index_lookup(fname, index)
                 output += generic_pop(split_line[1], index)
         if split_line[0] == "add":
             output += add()
